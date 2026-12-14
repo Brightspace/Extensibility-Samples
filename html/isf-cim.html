@@ -1,9 +1,5 @@
 <html>
     <head>
-        <script
-            src="https://code.jquery.com/jquery-3.2.1.min.js"
-            integrity="sha256-hwg4gsxgFZhOsEEamdOYGBf13FyQuiTwlAQgxVSNgt4="
-            crossorigin="anonymous"></script>
     </head>
     <body>
         <h3>Select a logo:</h3>
@@ -27,30 +23,27 @@
         <button id="submitFormButton">Submit</button>
     </body>
     <script>
-        $( document ).ready(function() {
-            $('#submitFormButton').click( function() {
-                 $.ajax({
-                    url: "/getisfdetails",
-                    data: {
-                        image: $("input[name='image']:checked").val()
-                    },
-                    success: function(response){
-                        $("input[name='lti_message_type']").val(response.lti_message_type);
-                        $("input[name='lti_version']").val(response.lti_version);
-                        $("input[name='content_items']").val(response.content_items);
-                        $("input[name='oauth_version']").val(response.oauth_version);
-                        $("input[name='oauth_nonce']").val(response.oauth_nonce);
-                        $("input[name='oauth_timestamp']").val(response.oauth_timestamp);
-                        $("input[name='oauth_consumer_key']").val(response.oauth_consumer_key);
-                        $("input[name='oauth_callback']").val(response.oauth_callback);
-                        $("input[name='oauth_signature_method']").val(response.oauth_signature_method);
-                        $("input[name='oauth_signature']").val(response.oauth_signature);
-                        $("#isfForm").prop('action', response.lti_return_url);
-                        $("#isfForm").submit();
-                    }
+        document.getElementById('submitFormButton').addEventListener('click', async function() {
+            const selectedImage = document.querySelector("input[name='image']:checked");
+            if (!selectedImage) return;
+
+            try {
+                const params = new URLSearchParams({ image: selectedImage.value });
+                const response = await fetch('/getisfdetails?' + params);
+                if (!response.ok) throw new Error('Request failed: ' + response.status);
+
+                const details = await response.json();
+                const form = document.getElementById('isfForm');
+                ['lti_message_type', 'lti_version', 'content_items', 'oauth_version', 'oauth_nonce',
+                    'oauth_timestamp', 'oauth_consumer_key', 'oauth_callback', 'oauth_signature_method',
+                    'oauth_signature'].forEach(function(name) {
+                    form.elements.namedItem(name).value = details[name];
                 });
-            });
-           
-    });
+                form.action = details.lti_return_url;
+                form.submit();
+            } catch (error) {
+                console.error('Unable to get ISF details:', error);
+            }
+        });
     </script>
 </html>
